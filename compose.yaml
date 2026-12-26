@@ -1,0 +1,105 @@
+
+services:
+    app:
+        build:
+            context: .
+            dockerfile: docker/php/Dockerfile
+            args:
+                UID: 1000
+                GID: 1000
+
+        working_dir: /var/www/html
+
+        volumes:
+            - .:/var/www/html
+
+        environment:
+            APP_ENV: local
+            DB_CONNECTION: pgsql
+            DB_HOST: postgres
+            DB_PORT: 5432
+            DB_DATABASE: integration_hub
+            DB_USERNAME: integration_hub
+            DB_PASSWORD: integration_hub_secret
+
+            REDIS_HOST: redis
+            REDIS_PORT: 6379
+            REDIS_CLIENT: phpredis
+
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+
+        restart: unless-stopped
+
+
+    # Nginx — HTTP-сервер
+    nginx:
+        build:
+            context: .
+            dockerfile: docker/nginx/Dockerfile
+
+        ports:
+            - "8080:80"
+
+        volumes:
+            - .:/var/www/html:ro
+
+        depends_on:
+            - app
+
+        restart: unless-stopped
+
+
+    # PostgreSQL — основная база данных
+    postgres:
+        image: postgres:17-alpine
+
+        environment:
+            POSTGRES_DB: integration_hub
+            POSTGRES_USER: integration_hub
+            POSTGRES_PASSWORD: integration_hub_secret
+
+        ports:
+            - "127.0.0.1:5432:5432"
+
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+
+        healthcheck:
+            test: ["CMD-SHELL", "pg_isready -U integration_hub -d integration_hub"]
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+        restart: unless-stopped
+
+
+    # Redis — кеш и очереди
+    redis:
+        image: redis:7-alpine
+
+        command: redis-server --appendonly yes
+
+        ports:
+            - "127.0.0.1:6379:6379"
+
+        volumes:
+            - redis_data:/data
+
+        healthcheck:
+            test: ["CMD", "redis-cli", "ping"]
+            interval: 5s
+            timeout: 3s
+            retries: 5
+
+        restart: unless-stopped
+
+
+# Постоянное хранилище данных
+volumes:
+    postgres_data:
+    redis_data:
+
