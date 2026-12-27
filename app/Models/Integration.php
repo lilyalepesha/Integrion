@@ -1,8 +1,10 @@
 <?php
 
 declare(strict_types=1);
+
 namespace App\Models;
 
+use App\Enums\Integration\StatusEnum;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
@@ -12,13 +14,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $provider
  * @property array<string, string>|null $credentials
  * @property array<string, mixed>|null $settings
- * @property string $status
+ * @property StatusEnum $status
  */
 #[Fillable(['name', 'provider', 'credentials', 'settings', 'status'])]
 final class Integration extends Model
 {
     /**
-     *
      * @return array<string, string>
      */
     protected function casts(): array
@@ -26,6 +27,7 @@ final class Integration extends Model
         return [
             'credentials' => 'encrypted:array',
             'settings' => 'array',
+            'status' => StatusEnum::class,
         ];
     }
 }

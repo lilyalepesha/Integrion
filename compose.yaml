@@ -1,3 +1,4 @@
+name: integration-hub
 
 services:
     app:
@@ -5,26 +6,32 @@ services:
             context: .
             dockerfile: docker/php/Dockerfile
             args:
-                UID: 1000
-                GID: 1000
+                UID: ${UID:-1000}
+                GID: ${GID:-1000}
+        image: integration-hub-app:local
 
         working_dir: /var/www/html
+        init: true
 
-        volumes:
-            - .:/var/www/html
+        env_file:
+            - .env
 
         environment:
             APP_ENV: local
             DB_CONNECTION: pgsql
             DB_HOST: postgres
             DB_PORT: 5432
-            DB_DATABASE: integration
-            DB_USERNAME: root
-            DB_PASSWORD: gPAHwQ_xStUl?zUZ
+            DB_DATABASE: ${DB_DATABASE:-integration}
+            DB_USERNAME: ${DB_USERNAME:-integration}
+            DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
 
+            REDIS_CLIENT: phpredis
             REDIS_HOST: redis
             REDIS_PORT: 6379
-            REDIS_CLIENT: phpredis
+
+        volumes:
+            - .:/var/www/html
+            - composer_cache:/home/app/.composer/cache
 
         depends_on:
             postgres:
@@ -32,57 +39,75 @@ services:
             redis:
                 condition: service_healthy
 
-        restart: unless-stopped
+        healthcheck:
+            test: ["CMD", "php", "-r", "exit(@fsockopen('127.0.0.1', 9000, $$errno, $$errstr, 1) ? 0 : 1);"]
+            interval: 10s
+            timeout: 3s
+            start_period: 10s
+            retries: 3
 
+        restart: unless-stopped
 
     # Nginx — HTTP-сервер
     nginx:
         build:
             context: .
             dockerfile: docker/nginx/Dockerfile
+        image: integration-hub-nginx:local
 
         ports:
-            - "8080:80"
+            - "${HTTP_PORT:-8080}:80"
 
         volumes:
             - .:/var/www/html:ro
 
+        init: true
+
         depends_on:
-            - app
+            app:
+                condition: service_healthy
+
+        healthcheck:
+            test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+            interval: 10s
+            timeout: 3s
+            retries: 3
 
         restart: unless-stopped
-
 
     # PostgreSQL — основная база данных
     postgres:
         image: postgres:17-alpine
 
         environment:
-            POSTGRES_DB: integration
-            POSTGRES_USER: root
-            POSTGRES_PASSWORD: "gPAHwQ_xStUl?zUZ"
+            POSTGRES_DB: ${DB_DATABASE:-integration}
+            POSTGRES_USER: ${DB_USERNAME:-integration}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
 
         ports:
-            - "127.0.0.1:5433:5432"
+            - "127.0.0.1:${DB_EXPOSE_PORT:-5433}:5432"
 
         volumes:
             - postgres_data:/var/lib/postgresql/data
 
         healthcheck:
-            test: [ "CMD-SHELL", "pg_isready -U root -d integration" ]
+            test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
             interval: 5s
             timeout: 5s
             retries: 5
 
+        init: true
+
+        restart: unless-stopped
 
     # Redis — кеш и очереди
     redis:
         image: redis:7-alpine
 
-        command: redis-server --appendonly yes
+        command: ["redis-server", "--appendonly", "yes"]
 
         ports:
-            - "127.0.0.1:6379:6379"
+            - "127.0.0.1:${REDIS_EXPOSE_PORT:-6379}:6379"
 
         volumes:
             - redis_data:/data
@@ -93,11 +118,11 @@ services:
             timeout: 3s
             retries: 5
 
+        init: true
+
         restart: unless-stopped
 
-
-# Постоянное хранилище данных
 volumes:
     postgres_data:
     redis_data:
-
+    composer_cache:
