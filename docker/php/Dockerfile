@@ -1,4 +1,4 @@
-FROM php:8.3-fpm-bookworm AS php-builder
+FROM php:8.4-fpm-bookworm AS php-builder
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     $PHPIZE_DEPS \
@@ -15,10 +15,12 @@ RUN docker-php-ext-install -j"$(nproc)" \
     zip \
     opcache
 
-RUN pecl install redis-6.1.0 \
-    && docker-php-ext-enable redis
+RUN curl -fsSL https://pecl.php.net/get/redis-6.1.0.tgz -o /tmp/redis.tgz \
+    && pecl install /tmp/redis.tgz \
+    && docker-php-ext-enable redis \
+    && rm /tmp/redis.tgz
 
-FROM php:8.3-fpm-bookworm AS php-runtime
+FROM php:8.4-fpm-bookworm AS php-runtime
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -35,7 +37,7 @@ ARG UID=1000
 ARG GID=1000
 
 RUN groupadd -g ${GID} app \
-    && useradd -u ${UID} -g app -m app \
+    && useradd -u ${UID} -g app -m app
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 

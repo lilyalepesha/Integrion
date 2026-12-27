@@ -18,9 +18,9 @@ services:
             DB_CONNECTION: pgsql
             DB_HOST: postgres
             DB_PORT: 5432
-            DB_DATABASE: integration_hub
-            DB_USERNAME: integration_hub
-            DB_PASSWORD: integration_hub_secret
+            DB_DATABASE: integration
+            DB_USERNAME: root
+            DB_PASSWORD: gPAHwQ_xStUl?zUZ
 
             REDIS_HOST: redis
             REDIS_PORT: 6379
@@ -58,23 +58,21 @@ services:
         image: postgres:17-alpine
 
         environment:
-            POSTGRES_DB: integration_hub
-            POSTGRES_USER: integration_hub
-            POSTGRES_PASSWORD: integration_hub_secret
+            POSTGRES_DB: integration
+            POSTGRES_USER: root
+            POSTGRES_PASSWORD: "gPAHwQ_xStUl?zUZ"
 
         ports:
-            - "127.0.0.1:5432:5432"
+            - "127.0.0.1:5433:5432"
 
         volumes:
             - postgres_data:/var/lib/postgresql/data
 
         healthcheck:
-            test: ["CMD-SHELL", "pg_isready -U integration_hub -d integration_hub"]
+            test: [ "CMD-SHELL", "pg_isready -U root -d integration" ]
             interval: 5s
             timeout: 5s
             retries: 5
-
-        restart: unless-stopped
 
 
     # Redis — кеш и очереди
