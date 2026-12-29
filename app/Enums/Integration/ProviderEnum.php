@@ -6,5 +6,7 @@ namespace App\Enums\Integration;
 
 enum ProviderEnum: string
 {
-    //
+    case DUMMYJSON = 'dummyjson';
+    case WOOCOMMERCE = 'woocommerce';
+    case STRIPE = 'stripe';
 }

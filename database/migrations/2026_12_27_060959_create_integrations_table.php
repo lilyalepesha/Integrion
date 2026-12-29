@@ -16,14 +16,16 @@ return new class extends Migration
     {
         Schema::create('integrations', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('name', 100);
             $table->string('provider', 50);
             $table->text('credentials')->nullable();
             $table->jsonb('settings')->nullable();
             $table->smallInteger('status')->default(StatusEnum::ACTIVE->value);
+            $table->timestampsTz();
 
             $table->index(['provider', 'status']);
-            $table->timestamps();
+            $table->index(['user_id', 'status']);
         });
     }
 
