@@ -13,7 +13,7 @@ use App\Modules\Integrations\Infrastructure\Providers\DummyJson\DTO\Requests\Upd
 use Illuminate\Http\Client\Response;
 use Throwable;
 
-final class DummyJsonClient extends AbstractHttpClient
+final readonly class DummyJsonClient extends AbstractHttpClient
 {
     /**
      * @param ProductQuery $query

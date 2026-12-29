@@ -13,10 +13,10 @@ use Illuminate\Http\Client\Response;
 use ReflectionClass;
 use Throwable;
 
-abstract class AbstractHttpClient
+abstract readonly class AbstractHttpClient
 {
     public function __construct(
-        protected readonly PendingRequest $request
+        protected PendingRequest $request
     ) {}
 
     abstract protected function provider(): ProviderEnum;
@@ -41,13 +41,5 @@ abstract class AbstractHttpClient
                 $url,
             );
         }
-    }
-
-    /**
-     * @throws \ReflectionException
-     */
-    public function getBaseUrl(): string
-    {
-        return (new ReflectionClass($this->request))->getProperty('baseUrl')->getValue($this->request);
     }
 }

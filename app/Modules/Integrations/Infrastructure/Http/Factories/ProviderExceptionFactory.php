@@ -11,7 +11,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Throwable;
 
-final class ProviderExceptionFactory
+final readonly class ProviderExceptionFactory
 {
     /**
      * @throws Throwable
